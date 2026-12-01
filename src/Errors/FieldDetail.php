@@ -28,7 +28,9 @@ final class FieldDetail
      *
      * A value can be a placeholder of Laravel's own message, `:max` for instance, which Laravel fills with the
      * parameter of the rule before the message reaches the exception. `:input` is refused: Laravel fills it with the
-     * value the request sent, and no value of a request becomes part of a detail.
+     * value the request sent. Laravel fills `:value` of `gt`, `gte`, `lt` and `lte`, and of the `*_if` rules, from the
+     * request as well, with the field the rule compares with or reads. This method does not see the rule a message
+     * belongs to, so it cannot tell that `:value` from a parameter, and a detail leaves it out.
      *
      * @param  string  $detail  the name of a detail of `validation_failed`, `items_left` for instance
      * @param  array<string, string>  $values  the values of the detail's placeholders, by name
