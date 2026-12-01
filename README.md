@@ -27,10 +27,10 @@ This README is the quick start; the guides and the configuration reference live 
 
 ## Requirements
 
-- PHP 8.4+
+- PHP 8.4+ (tested on 8.4.27, 8.5.x and 8.6.x)
 - Laravel 13+
 
-The idempotency store on the database cache is tested on PostgreSQL and MySQL 8.4, the
+The idempotency store on the database cache is tested on PostgreSQL 18.7 and MySQL 8.4.13, the
 databases Laravel Cloud runs (serverless Postgres and MySQL 8.4 LTS). The fast suite
 runs on SQLite.
 

@@ -20,13 +20,15 @@ return [
     /*
     | Whether the package acts at all. Switched off, the idempotency middleware lets every
     | request through as if it were not there, and no failure is answered with JSON:API
-    | errors. A switch is read typed, never cast: env() turns only `true`, `false`,
-    | `(true)`, `(false)`, `empty` and `null` into values, and a cast to bool makes `no`,
-    | `off` and ` false` true. So the spellings that switch it off are named, trimmed and in
-    | any case, and anything else keeps the value shipped here. An empty line, as copying a
-    | template of a .env leaves one, keeps it too, as a missing line does.
+    | errors. A switch is read typed, never cast: env() turns `true`, `false`, `(true)`,
+    | `(false)`, `empty`, `(empty)`, `null` and `(null)` into values, in any case, and a
+    | cast to bool makes `no`, `off` and ` false` true. So the spellings that switch it off
+    | and on are named, trimmed and in any case. A missing line keeps the value shipped
+    | here, and so do an empty one, as copying a template of a .env leaves it, and the four
+    | spellings env() turns into an empty string or null. Any other spelling stops the boot
+    | with an error that names the variable.
     */
-    'enabled' => EnvSwitch::read(env('HTTP_API_ENABLED'), true),
+    'enabled' => EnvSwitch::read(env('HTTP_API_ENABLED'), true, 'HTTP_API_ENABLED'),
 
     /*
     |--------------------------------------------------------------------------
@@ -42,7 +44,7 @@ return [
     | answered as Laravel answers it, so an HTML page stays an HTML page.
     */
     'errors' => [
-        'enabled' => EnvSwitch::read(env('HTTP_API_ERRORS'), true),
+        'enabled' => EnvSwitch::read(env('HTTP_API_ERRORS'), true, 'HTTP_API_ERRORS'),
         'route_prefixes' => [],
 
         // The host the API answers on. Unset, it is `api.` before the host of `app.url`, without a leading `www.`, and the

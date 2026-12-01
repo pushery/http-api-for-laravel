@@ -4,6 +4,20 @@ All notable changes to `pushery/http-api-for-laravel` are documented here. The f
 
 A release carries only the sections that have an entry, in this order: `### ⚠️ Breaking`, `### ✨ Added`, `### 🔧 Changed`, `### ⚡ Performance`, `### 🐛 Fixed`, `### 🔒 Security`, `### 🧹 Deprecated`, `### 🗑️ Removed` and `### 📚 Documentation`.
 
+## [0.7.0] - 2026-12-01
+
+### 🔧 Changed
+
+- **A 451 answers `unavailable_for_legal_reasons`, and a 501 `not_implemented`.** The gateway's error catalog names both codes now, and the package carries that catalog byte for byte. An `abort(451)` answered 400 `malformed_request` before, which told the client its request was built wrong, and an `abort(501)` answered 500 `internal_error`, which invites the client to send it again. Both new answers say that retrying does not help. The other six statuses symfony/http-kernel 8.2 brings, 402, 408, 416, 417, 424 and 425, keep their answer.
+- **A switch whose variable says neither on nor off stops the boot.** `HTTP_API_ENABLED` and `HTTP_API_ERRORS` set to a spelling such as `ture` kept the value the package ships. The boot and `config:cache` now stop with an `InvalidArgumentException` that names the variable, the value as written and every spelling for on and off. A missing or empty line and `empty`, `(empty)`, `null` and `(null)` keep the shipped value, as before.
+
+  **Upgrade:** a host whose `.env` gives one of the two variables another spelling corrects it, or deletes the line to keep the default.
+
+### 📚 Documentation
+
+- **The requirements name the versions the package is tested on.** PHP 8.4.27, 8.5.x and 8.6.x, PostgreSQL 18.7 and MySQL 8.4.13, in the README and on the start page of the documentation.
+- **The detail of an invalid field names which placeholders Laravel fills from the request.** `FieldDetail::named()` refuses `:input`, and the page and its docblock now say that `:value` of `gt`, `gte`, `lt`, `lte` and of the `*_if` rules carries the value of another field of the request, which a detail leaves out.
+
 ## [0.6.0] - 2026-11-24
 
 ### ✨ Added
@@ -118,7 +132,8 @@ A release carries only the sections that have an entry, in this order: `### ⚠�
 - **`Idempotent`, the `Idempotency-Key` of draft-ietf-httpapi-idempotency-key-header for Laravel.** A write under a key acts once: a repeated request gets the first answer again with `Idempotent-Replayed: true`, the same key with another request is refused with `422`, a request while the first one runs with `409`, and a missing or malformed key on `POST` and `PATCH` with `400`. The request's fingerprint covers its method, path, query, body, form fields and files. Only an answer below `400` is kept, so a corrected request goes through under the same key. A key belongs to the scope `ResolvesIdempotencyScope` names, the signed-in user by default, and is taken for `in_flight_ttl` while its first request runs and kept for `ttl` afterwards. An answer the store cannot hold, and a streamed answer or a file download, still reaches the client, and its key stays used for `ttl`: a repeat is answered with `409` instead of acting a second time.
 - **Problem documents, RFC 9457.** `Problem` answers as `application/problem+json`, and `ProblemRenderer` turns the failures of an API request into one: a validation into `422` with its `errors`, an unauthenticated request into `401` with the `WWW-Authenticate` header RFC 9110 requires, an HTTP exception into its status and headers with the message it was thrown with as `detail`, an exception implementing `ProvidesProblem` into its own document, and anything else into a `500` that says nothing about itself. A response an exception carries is kept as it is. A page that is no API page is left as Laravel renders it.
 
-[Unreleased]: https://github.com/pushery/http-api-for-laravel/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/pushery/http-api-for-laravel/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/pushery/http-api-for-laravel/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/pushery/http-api-for-laravel/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/pushery/http-api-for-laravel/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/pushery/http-api-for-laravel/compare/v0.3.0...v0.4.0
