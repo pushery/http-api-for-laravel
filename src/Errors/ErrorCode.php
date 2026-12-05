@@ -185,6 +185,17 @@ final readonly class ErrorCode
     }
 
     /**
+     * The placeholders the detail of this name holds, in the order it holds them, and none for a detail the code does
+     * not have.
+     *
+     * @return list<string>
+     */
+    public function placeholdersOf(string $name): array
+    {
+        return array_key_exists($name, $this->details) ? $this->placeholdersIn($this->details[$name]) : [];
+    }
+
+    /**
      * The placeholders a text names, in the order it names them.
      *
      * @return list<string>

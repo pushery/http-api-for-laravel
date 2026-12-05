@@ -14,6 +14,10 @@ use InvalidArgumentException;
  * gateway. `source` names the input that caused the error, a member of the body by its JSON pointer, a query parameter
  * or a header. The placeholders of the detail and of the code's headers are filled when the error is made, so an error
  * that lacks a value fails where it is made and never while a response is written.
+ *
+ * An error made with a detail the application declares names that detail in `meta`, with the values of its
+ * placeholders, so a client tells two causes of one code apart without reading the text. The catalog's own details
+ * leave `meta` as the gateway in front of the application writes it.
  */
 final readonly class JsonApiError
 {
@@ -21,6 +25,7 @@ final readonly class JsonApiError
      * @param  array<string, string>  $source
      * @param  array<string, string>  $headers  the headers the code adds to a response, filled
      * @param  string  $detailName  the name of the detail the error was made with, `default` unless it named another
+     * @param  array<string, string>  $detailValues  the values of the detail's placeholders, by placeholder
      */
     private function __construct(
         public ErrorCode $code,
@@ -28,6 +33,7 @@ final readonly class JsonApiError
         public array $source,
         public array $headers,
         public string $detailName,
+        public array $detailValues = [],
     ) {}
 
     /**
@@ -63,17 +69,30 @@ final readonly class JsonApiError
     /**
      * The error object, its members in the order of the catalog, `source` left out where no input caused the error.
      *
+     * `meta` holds the request id, and for a detail the application declares the detail's name and, where it has
+     * placeholders, their values.
+     *
      * @return array<string, mixed>
      */
     public function toArray(string $requestId): array
     {
+        $meta = ['request_id' => $requestId];
+
+        if (in_array($this->detailName, $this->code->declared, true)) {
+            $meta['detail'] = $this->detailName;
+
+            if ($this->detailValues !== []) {
+                $meta['values'] = $this->detailValues;
+            }
+        }
+
         $members = [
             'status' => (string) $this->code->status,
             'code' => $this->code->code,
             'title' => $this->code->title,
             'detail' => $this->detail,
             'source' => $this->source,
-            'meta' => ['request_id' => $requestId],
+            'meta' => $meta,
         ];
 
         if ($this->source === []) {
@@ -89,6 +108,9 @@ final readonly class JsonApiError
      */
     private static function from(ErrorCode $code, string $detail, array $values, array $source): self
     {
-        return new self($code, $code->detail($detail, $values), $source, $code->headers($values), $detail);
+        $text = $code->detail($detail, $values);
+        $detailValues = array_intersect_key($values, array_flip($code->placeholdersOf($detail)));
+
+        return new self($code, $text, $source, $code->headers($values), $detail, $detailValues);
     }
 }
