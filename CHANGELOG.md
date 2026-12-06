@@ -4,6 +4,12 @@ All notable changes to `pushery/http-api-for-laravel` are documented here. The f
 
 A release carries only the sections that have an entry, in this order: `### ⚠️ Breaking`, `### ✨ Added`, `### 🔧 Changed`, `### ⚡ Performance`, `### 🐛 Fixed`, `### 🔒 Security`, `### 🧹 Deprecated`, `### 🗑️ Removed` and `### 📚 Documentation`.
 
+## [0.8.1] - 2026-12-06
+
+### 🐛 Fixed
+
+- **A signed address Laravel refuses is answered as one, no longer with a sentence about a key.** Laravel's `signed` middleware refuses an address whose signature does not hold or whose time has run out with `InvalidSignatureException`, a `403`, and the renderer answered it with the default detail of `forbidden`, "This key may not perform this request.", while a route behind a signed address takes no key. It now answers `forbidden` with the detail `signed_address`, "The signature of this address does not hold, or its time has run out. Ask for a new address.", which the package adds beside the details of the catalog and names in `meta.detail`. An application that declares a detail of that name in `http-api.errors.details` replaces the text, where a name of the catalog stops the boot as before.
+
 ## [0.8.0] - 2026-12-05
 
 ### ✨ Added
@@ -142,7 +148,8 @@ A release carries only the sections that have an entry, in this order: `### ⚠�
 - **`Idempotent`, the `Idempotency-Key` of draft-ietf-httpapi-idempotency-key-header for Laravel.** A write under a key acts once: a repeated request gets the first answer again with `Idempotent-Replayed: true`, the same key with another request is refused with `422`, a request while the first one runs with `409`, and a missing or malformed key on `POST` and `PATCH` with `400`. The request's fingerprint covers its method, path, query, body, form fields and files. Only an answer below `400` is kept, so a corrected request goes through under the same key. A key belongs to the scope `ResolvesIdempotencyScope` names, the signed-in user by default, and is taken for `in_flight_ttl` while its first request runs and kept for `ttl` afterwards. An answer the store cannot hold, and a streamed answer or a file download, still reaches the client, and its key stays used for `ttl`: a repeat is answered with `409` instead of acting a second time.
 - **Problem documents, RFC 9457.** `Problem` answers as `application/problem+json`, and `ProblemRenderer` turns the failures of an API request into one: a validation into `422` with its `errors`, an unauthenticated request into `401` with the `WWW-Authenticate` header RFC 9110 requires, an HTTP exception into its status and headers with the message it was thrown with as `detail`, an exception implementing `ProvidesProblem` into its own document, and anything else into a `500` that says nothing about itself. A response an exception carries is kept as it is. A page that is no API page is left as Laravel renders it.
 
-[Unreleased]: https://github.com/pushery/http-api-for-laravel/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/pushery/http-api-for-laravel/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/pushery/http-api-for-laravel/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/pushery/http-api-for-laravel/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/pushery/http-api-for-laravel/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/pushery/http-api-for-laravel/compare/v0.5.0...v0.6.0

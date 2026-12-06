@@ -15,9 +15,9 @@ use InvalidArgumentException;
  * or a header. The placeholders of the detail and of the code's headers are filled when the error is made, so an error
  * that lacks a value fails where it is made and never while a response is written.
  *
- * An error made with a detail the application declares names that detail in `meta`, with the values of its
- * placeholders, so a client tells two causes of one code apart without reading the text. The catalog's own details
- * leave `meta` as the gateway in front of the application writes it.
+ * An error made with a detail the application declares or the package adds names that detail in `meta`, with the
+ * values of its placeholders, so a client tells two causes of one code apart without reading the text. The catalog's
+ * own details leave `meta` as the gateway in front of the application writes it.
  */
 final readonly class JsonApiError
 {
@@ -37,8 +37,8 @@ final readonly class JsonApiError
     ) {}
 
     /**
-     * An error of a code of the catalog, with one of the code's details: the catalog's own, or one the application
-     * declares under the code in `http-api.errors.details`.
+     * An error of a code of the catalog, with one of the code's details: the catalog's own, one the package adds, or one
+     * the application declares under the code in `http-api.errors.details`.
      *
      * @param  string  $code  a code of the catalog, `conflict` for instance
      * @param  string  $detail  the name of one of the code's details
@@ -69,8 +69,8 @@ final readonly class JsonApiError
     /**
      * The error object, its members in the order of the catalog, `source` left out where no input caused the error.
      *
-     * `meta` holds the request id, and for a detail the application declares the detail's name and, where it has
-     * placeholders, their values.
+     * `meta` holds the request id, and for a detail the application declares or the package adds the detail's name
+     * and, where it has placeholders, their values.
      *
      * @return array<string, mixed>
      */
@@ -78,7 +78,7 @@ final readonly class JsonApiError
     {
         $meta = ['request_id' => $requestId];
 
-        if (in_array($this->detailName, $this->code->declared, true)) {
+        if (in_array($this->detailName, [...$this->code->declared, ...$this->code->packaged], true)) {
             $meta['detail'] = $this->detailName;
 
             if ($this->detailValues !== []) {
