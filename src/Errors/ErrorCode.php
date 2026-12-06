@@ -14,7 +14,8 @@ use InvalidArgumentException;
  * so no answer ever shows a placeholder to a client.
  *
  * An application adds details of its own under a code, for the causes that belong to its product alone; see
- * {@see self::declaring()}. The code, its title and its headers stay the catalog's.
+ * {@see self::declaring()}. The code, its title and its headers stay the catalog's. The package adds a few details as
+ * well, for causes Laravel names that the gateway never answers, and an application can replace their texts.
  */
 final readonly class ErrorCode
 {
@@ -41,6 +42,8 @@ final readonly class ErrorCode
      * @param  array<string, string>  $details  the details by name, `default` always among them
      * @param  list<string>  $answeredBy  who answers the code: `gateway`, `laravel` or both
      * @param  list<string>  $declared  the names of the details the application declared beside the catalog's
+     * @param  list<string>  $packaged  the names of the details the package adds beside the catalog's, which the
+     *                                  application can replace
      */
     public function __construct(
         public int $status,
@@ -50,6 +53,7 @@ final readonly class ErrorCode
         public array $details,
         public array $answeredBy,
         public array $declared = [],
+        public array $packaged = [],
     ) {}
 
     /**
@@ -98,14 +102,15 @@ final readonly class ErrorCode
      * The code with details of the application's own beside the catalog's, for the causes that belong to its product.
      *
      * A name is lower-case letters, digits and underscores, and one the catalog has under the code already is refused
-     * rather than replaced: a client reads a detail of the catalog the same from every API. A text keeps the rules of
-     * the catalog's texts, ends with a period, and names a placeholder as `{name}` in lower-case letters and
-     * underscores, which declares it.
+     * rather than replaced: a client reads a detail of the catalog the same from every API. A name the package added
+     * under the code is replaced, and the detail then counts as the application's. A text keeps the rules of the
+     * catalog's texts, ends with a period, and names a placeholder as `{name}` in lower-case letters and underscores,
+     * which declares it.
      *
      * @param  array<string, string>  $details  by name
      *
-     * @throws InvalidArgumentException for a name the code has already or that breaks its rule, and for a text that breaks
-     *                                  the rules
+     * @throws InvalidArgumentException for a name the code has already, unless the package added it, or that breaks its
+     *                                  rule, and for a text that breaks the rules
      */
     public function declaring(array $details): self
     {
@@ -118,7 +123,7 @@ final readonly class ErrorCode
                 ));
             }
 
-            if (array_key_exists($name, $this->details)) {
+            if (array_key_exists($name, $this->details) && ! in_array($name, $this->packaged, true)) {
                 throw new InvalidArgumentException(sprintf(
                     'The error code [%s] has a detail named [%s] in the catalog already, so the application declares its own under another name.',
                     $this->code,
@@ -143,6 +148,7 @@ final readonly class ErrorCode
             [...$this->details, ...$details],
             $this->answeredBy,
             [...$this->declared, ...array_keys($details)],
+            array_values(array_filter($this->packaged, static fn (string $name): bool => ! array_key_exists($name, $details))),
         );
     }
 

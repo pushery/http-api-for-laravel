@@ -35,7 +35,9 @@ use Throwable;
  * `5xx`. A server error the catalog has no code for, and an exception nobody anticipated, answer `500`
  * `internal_error`; the exception still reaches the reporters the way every other one does. With `app.debug` on, such
  * an exception is left to Laravel, whose debug answer is what a developer wants to read. An exception that carries its
- * own response, and a validation given one, keep that response.
+ * own response, and a validation given one, keep that response. A signed address Laravel refuses answers `403`
+ * `forbidden` with the detail `signed_address` the package adds, since a route behind a signed address takes no key and
+ * the default detail names one.
  *
  * A refusal of `spatie/laravel-query-builder`, a filter, a sort, an include, a field or an append the route does not
  * allow, answers `400` with one error per parameter it names. The package is no requirement: where it is not installed,
@@ -241,6 +243,13 @@ final readonly class ErrorRenderer
                     $given[$name] = (string) $value;
                 }
             }
+        }
+
+        // Laravel's `signed` middleware refuses an address whose signature does not hold or whose time has run out with
+        // InvalidSignatureException, which ships in illuminate/routing. The package requires no routing component, so
+        // the class is named as text: is_a() loads no class, and where routing is absent no failure is this one.
+        if (is_a($failure, 'Illuminate\\Routing\\Exceptions\\InvalidSignatureException')) {
+            return ErrorDocument::of(JsonApiError::of('forbidden', 'signed_address'), $given);
         }
 
         $wait = $headers['retry-after'] ?? '';

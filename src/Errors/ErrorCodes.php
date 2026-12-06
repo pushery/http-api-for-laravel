@@ -22,6 +22,21 @@ final readonly class ErrorCodes
     public const string MEDIA_TYPE = 'application/vnd.api+json';
 
     /**
+     * The details the package adds to codes of the catalog, by code and then by name: causes Laravel names that the
+     * gateway in front of the application never answers, so the gateway's file has no detail for them.
+     *
+     * `forbidden.signed_address` answers Laravel's refusal of a signed address whose signature does not hold or whose
+     * time has run out. A route behind a signed address takes no key, so the default detail of `forbidden`, which names
+     * a key, does not fit it. An application that declares a detail of the same name in `http-api.errors.details`
+     * replaces the text.
+     */
+    private const array PACKAGE_DETAILS = [
+        'forbidden' => [
+            'signed_address' => 'The signature of this address does not hold, or its time has run out. Ask for a new address.',
+        ],
+    ];
+
+    /**
      * @param  array<string, string>  $responseHeaders  the headers of every error response
      * @param  list<string>  $memberOrder  the order the members of an error object are written in
      * @param  array<string, ErrorCode>  $codes  by code
@@ -45,8 +60,9 @@ final readonly class ErrorCodes
     }
 
     /**
-     * The catalog the errors of the application are made from: the shipped one, with the details the application
-     * declares under its codes in `http-api.errors.details`, read again whenever that setting changes.
+     * The catalog the errors of the application are made from: the shipped one, with the details the package adds, see
+     * {@see self::PACKAGE_DETAILS}, and the details the application declares under its codes in
+     * `http-api.errors.details`, read again whenever that setting changes.
      *
      * @throws InvalidArgumentException for a declaration the catalog refuses, see {@see self::withDetails()}
      */
@@ -58,11 +74,11 @@ final readonly class ErrorCodes
         $declared = self::declaredByTheApplication();
 
         if ($declared === []) {
-            return self::shipped();
+            return self::packaged();
         }
 
         if (! $catalog instanceof self || $from !== $declared) {
-            $catalog = self::shipped()->withDetails($declared);
+            $catalog = self::packaged()->withDetails($declared);
             $from = $declared;
         }
 
@@ -75,8 +91,9 @@ final readonly class ErrorCodes
      *
      * @param  array<mixed>  $declared  by code, then by name, as `http-api.errors.details` holds them
      *
-     * @throws InvalidArgumentException for a code the catalog does not have, a name the code has already, and a name
-     *                                  or a text that breaks the rules of {@see ErrorCode::declaring()}
+     * @throws InvalidArgumentException for a code the catalog does not have, a name the code has already unless the
+     *                                  package added it, and a name or a text that breaks the rules of
+     *                                  {@see ErrorCode::declaring()}
      */
     public function withDetails(array $declared): self
     {
@@ -208,6 +225,39 @@ final readonly class ErrorCodes
             $details,
             array_values(self::strings($entry['answered_by'] ?? null, $path)),
         );
+    }
+
+    /** The shipped catalog with the details the package adds, built once per process. */
+    private static function packaged(): self
+    {
+        static $catalog = null;
+
+        if (! $catalog instanceof self) {
+            $catalog = self::shipped()->withPackageDetails();
+        }
+
+        return $catalog;
+    }
+
+    /** This catalog with the details of {@see self::PACKAGE_DETAILS} under their codes. */
+    private function withPackageDetails(): self
+    {
+        $codes = $this->codes;
+
+        foreach (self::PACKAGE_DETAILS as $code => $details) {
+            $shipped = $this->code($code);
+            $codes[$code] = new ErrorCode(
+                $shipped->status,
+                $shipped->code,
+                $shipped->title,
+                $shipped->headers,
+                [...$shipped->details, ...$details],
+                $shipped->answeredBy,
+                packaged: array_keys($details),
+            );
+        }
+
+        return new self($this->responseHeaders, $this->memberOrder, $codes);
     }
 
     /**
