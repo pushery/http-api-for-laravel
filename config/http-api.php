@@ -18,9 +18,9 @@ return [
     */
 
     /*
-    | Whether the package acts at all. Switched off, the idempotency middleware lets every
-    | request through as if it were not there, and no failure is answered with JSON:API
-    | errors. A switch is read typed, never cast: env() turns `true`, `false`, `(true)`,
+    | Whether the package acts at all. Switched off, its middleware lets every request
+    | through as if it were not there, and no failure is answered with JSON:API errors.
+    | CursorPages still pages, and Laravel answers the 400 of a page parameter it refuses. A switch is read typed, never cast: env() turns `true`, `false`, `(true)`,
     | `(false)`, `empty`, `(empty)`, `null` and `(null)` into values, in any case, and a
     | cast to bool makes `no`, `off` and ` false` true. So the spellings that switch it off
     | and on are named, trimmed and in any case. A missing line keeps the value shipped
@@ -39,8 +39,8 @@ return [
     | titles, details and headers the gateway in front of the application answers with. A
     | request belongs to the API when it goes to the API host, to one of the hosts or under
     | one of the route prefixes, or when it asks for `application/vnd.api+json`. The API
-    | host is `api.` before the host of `app.url`, so an application at `example.com` has
-    | its API at `api.example.com`, and no path prefix is shipped. Every other request is
+    | host is `api.` before the host of `app.url` without a leading `www.`, so an application
+    | at `example.com` has its API at `api.example.com`, and no path prefix is shipped. Every other request is
     | answered as Laravel answers it, so an HTML page stays an HTML page.
     */
     'errors' => [

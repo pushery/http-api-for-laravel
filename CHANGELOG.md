@@ -4,6 +4,19 @@ All notable changes to `pushery/http-api-for-laravel` are documented here. The f
 
 A release carries only the sections that have an entry, in this order: `### ⚠️ Breaking`, `### ✨ Added`, `### 🔧 Changed`, `### ⚡ Performance`, `### 🐛 Fixed`, `### 🔒 Security`, `### 🧹 Deprecated`, `### 🗑️ Removed` and `### 📚 Documentation`.
 
+## [0.8.2] - 2026-12-15
+
+### 🐛 Fixed
+
+- **`HTTP_API_ENABLED=false` lets every request through `NegotiateJsonApi` as well**, as it does through `Idempotent` and `Conditional`. The middleware kept refusing a body in another media type with `415` and an `Accept` header without a JSON:API answer with `406`, which Laravel then answered, while the start page said the switch takes the whole package out of the way.
+
+### 📚 Documentation
+
+- **The start page and the errors page say what each switch leaves running.** With `HTTP_API_ENABLED=false`, `CursorPages` still pages and Laravel answers its `400`. With `HTTP_API_ERRORS=false`, `Conditional` answers its refusals as JSON:API errors like `Idempotent`, and Laravel answers the `415`, `406` and `400` of `NegotiateJsonApi` and `CursorPages`.
+- **The table of codes names the refusals of `Conditional`** under `412` and `428`, and `abort(409)` under `409`.
+- **The API host is described as the package derives it**: a leading `www.` of `app.url` is left out, and a host that starts with `api.` is the API host itself. The errors page says that the name of a detail starts with a letter and that a placeholder takes no digit.
+- **The Boost skill names `meta.detail` and `meta.values`, `FieldDetail::named()`, and the seams `RecognizesApiRequests` and `WritesErrorResponses`.** It told a client to branch on the code alone.
+
 ## [0.8.1] - 2026-12-06
 
 ### 🐛 Fixed
@@ -148,7 +161,8 @@ A release carries only the sections that have an entry, in this order: `### ⚠�
 - **`Idempotent`, the `Idempotency-Key` of draft-ietf-httpapi-idempotency-key-header for Laravel.** A write under a key acts once: a repeated request gets the first answer again with `Idempotent-Replayed: true`, the same key with another request is refused with `422`, a request while the first one runs with `409`, and a missing or malformed key on `POST` and `PATCH` with `400`. The request's fingerprint covers its method, path, query, body, form fields and files. Only an answer below `400` is kept, so a corrected request goes through under the same key. A key belongs to the scope `ResolvesIdempotencyScope` names, the signed-in user by default, and is taken for `in_flight_ttl` while its first request runs and kept for `ttl` afterwards. An answer the store cannot hold, and a streamed answer or a file download, still reaches the client, and its key stays used for `ttl`: a repeat is answered with `409` instead of acting a second time.
 - **Problem documents, RFC 9457.** `Problem` answers as `application/problem+json`, and `ProblemRenderer` turns the failures of an API request into one: a validation into `422` with its `errors`, an unauthenticated request into `401` with the `WWW-Authenticate` header RFC 9110 requires, an HTTP exception into its status and headers with the message it was thrown with as `detail`, an exception implementing `ProvidesProblem` into its own document, and anything else into a `500` that says nothing about itself. A response an exception carries is kept as it is. A page that is no API page is left as Laravel renders it.
 
-[Unreleased]: https://github.com/pushery/http-api-for-laravel/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/pushery/http-api-for-laravel/compare/v0.8.2...HEAD
+[0.8.2]: https://github.com/pushery/http-api-for-laravel/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/pushery/http-api-for-laravel/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/pushery/http-api-for-laravel/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/pushery/http-api-for-laravel/compare/v0.6.0...v0.7.0

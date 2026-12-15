@@ -35,8 +35,9 @@ databases Laravel Cloud runs (serverless Postgres and MySQL 8.4 LTS). The fast s
 runs on SQLite.
 
 Tested on the floor of the declared PHP range, because a `>=` promise is only proven
-by running on the boundary, and on the minor version above it, so the range above the
-floor is exercised here rather than first by a consumer.
+by running on the boundary, and on the minor versions above it, so the range above the
+floor is exercised here rather than first by a consumer. The patch named for the floor is
+the one the tests run on, and a newer patch of that minor is covered by the same promise.
 
 ## Installation
 
