@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Pushery\HttpApi\Errors;
 
 use Closure;
+use Illuminate\Contracts\Config\Repository;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -18,10 +19,13 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  * media type, and every time with another parameter or with an extension, or it names neither the media type nor a
  * range that covers it. A request without `Accept` takes any answer.
  *
- * Both refusals are HTTP exceptions, which the renderer answers as JSON:API errors like every other failure.
+ * Both refusals are HTTP exceptions, which the renderer answers as JSON:API errors like every other failure. With
+ * `http-api.enabled` false, every request passes, as through the package's other middleware.
  */
-final class NegotiateJsonApi
+final readonly class NegotiateJsonApi
 {
+    public function __construct(private Repository $config) {}
+
     /**
      * @param  Closure(Request): Response  $next
      *
@@ -29,6 +33,10 @@ final class NegotiateJsonApi
      */
     public function handle(Request $request, Closure $next): Response
     {
+        if ($this->config->get('http-api.enabled') === false) {
+            return $next($request);
+        }
+
         if ($request->getContent() !== '' && ! $this->takes((string) $request->headers->get('Content-Type'))) {
             throw new HttpException(415);
         }

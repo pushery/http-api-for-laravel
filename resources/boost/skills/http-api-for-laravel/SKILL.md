@@ -5,7 +5,7 @@ description: >
   application.
 license: MIT
 metadata:
-  author: pushery
+  author: "PUSHERY"
 ---
 
 # HTTP API for Laravel
@@ -92,9 +92,18 @@ An exception of the application that should reach a client with a code of the ca
 input it points to implements `ProvidesErrorDocument`. A cause that belongs to the product, such
 as an order that has shipped, is a detail the application declares under the code a client acts
 on, in `http-api.errors.details`, and several causes of one refusal are several errors of one
-`ErrorDocument`. A route that speaks JSON:API gets the
-`NegotiateJsonApi` middleware, which refuses a body in another media type with `415` and an
-`Accept` header that admits no JSON:API answer with `406`.
+`ErrorDocument`. Each error of a declared detail names it in `meta.detail` and the values of its
+placeholders in `meta.values`, so a client branches on the code and that name. A rule of a form
+request names such a detail under `validation_failed` with `FieldDetail::named('items_left',
+['left' => ':max'])` as its message, its values from the rule and never from the request. A route
+that speaks JSON:API gets the `NegotiateJsonApi` middleware, which refuses a body in another media
+type with `415` and an `Accept` header that admits no JSON:API answer with `406`.
+
+Two seams replace a part of the package from a service provider's `register` method. A binding of
+`Pushery\HttpApi\Errors\RecognizesApiRequests` decides which requests belong to the API, by a path or
+a middleware of the application. A binding of `Pushery\HttpApi\Errors\WritesErrorResponses` writes
+every error response, the refusals of `Idempotent` and `Conditional` included, in another format an
+API promised its clients before, from the same code, title, detail name and headers.
 
 ## Examples
 
@@ -206,5 +215,5 @@ final class OutOfStock extends RuntimeException implements ProvidesErrorDocument
 - Building an error response by hand on an API route: throw, so the catalog writes the error and
   the shape stays the one every client and the gateway read. A code the catalog lacks belongs in
   the catalog, never in an answer of its own.
-- Branching a client on the `title` or the `detail` of an error: they are for people, and the
-  `code` is the stable part.
+- Branching a client on the `title` or the `detail` of an error: they are for people. The `code`,
+  and for a declared detail `meta.detail` with its `meta.values`, are the stable parts.
