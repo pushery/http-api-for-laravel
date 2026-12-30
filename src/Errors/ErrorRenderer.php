@@ -111,6 +111,8 @@ final readonly class ErrorRenderer
      * One error per invalid field, each naming its field: a member of the body by its JSON pointer, a query parameter by
      * its name. A field the query carries and the body does not is a query parameter, and so is every field of a
      * request whose method has no body. Its detail is the code's `default`, or the one its rule names, see fieldError().
+     * A validation given another status answers with the code of that status, and one given `429` names the same wait
+     * as a `429` thrown without one.
      */
     private function validation(ValidationException $failure, Request $request): ErrorDocument
     {
@@ -119,6 +121,7 @@ final readonly class ErrorRenderer
         // and of a JSON request alike.
         $body = $request->request->all();
         $errors = [];
+        $values = $this->valuesOf($code);
 
         foreach ($failure->errors() as $field => $messages) {
             $field = (string) $field;
@@ -129,7 +132,7 @@ final readonly class ErrorRenderer
             $errors[] = $this->fieldError($code, is_array($messages) ? $messages : [], $source);
         }
 
-        return new ErrorDocument($errors === [] ? [JsonApiError::of($code->code)] : $errors);
+        return new ErrorDocument($errors === [] ? [JsonApiError::of($code->code, values: $values)] : $errors);
     }
 
     /**
@@ -142,6 +145,8 @@ final readonly class ErrorRenderer
      */
     private function fieldError(ErrorCode $code, array $messages, array $source): JsonApiError
     {
+        $values = $this->valuesOf($code);
+
         foreach ($messages as $message) {
             $named = is_string($message) ? FieldDetail::in($message) : null;
 
@@ -150,13 +155,24 @@ final readonly class ErrorRenderer
             }
 
             try {
-                return JsonApiError::of($code->code, $named[0], $named[1], $source);
+                return JsonApiError::of($code->code, $named[0], [...$values, ...$named[1]], $source);
             } catch (InvalidArgumentException) {
                 break;
             }
         }
 
-        return JsonApiError::of($code->code, source: $source);
+        return JsonApiError::of($code->code, values: $values, source: $source);
+    }
+
+    /**
+     * The values a code needs where the failure gives none: `rate_limited` names a wait in its detail and in
+     * `Retry-After`, and every other code an invalid field answers with needs no value.
+     *
+     * @return array<string, string>
+     */
+    private function valuesOf(ErrorCode $code): array
+    {
+        return $code->code === 'rate_limited' ? ['retry_after' => self::DEFAULT_RETRY_AFTER] : [];
     }
 
     /**

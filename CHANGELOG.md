@@ -4,6 +4,19 @@ All notable changes to `pushery/http-api-for-laravel` are documented here. The f
 
 A release carries only the sections that have an entry, in this order: `### ⚠️ Breaking`, `### ✨ Added`, `### 🔧 Changed`, `### ⚡ Performance`, `### 🐛 Fixed`, `### 🔒 Security`, `### 🧹 Deprecated`, `### 🗑️ Removed` and `### 📚 Documentation`.
 
+## [0.9.0] - 2026-12-30
+
+### 🐛 Fixed
+
+- **The write after a Precognition request acts.** A request of live validation with the `Idempotency-Key` of the form took the key, and its `204` was kept as the answer. The write that followed got that `204` back as a repeat, with `Idempotent-Replayed: true`, and never reached the controller. A Precognition request takes no key now and needs none.
+
+  **Upgrade:** a route with both middleware lists `HandlePrecognitiveRequests` before `Idempotent`. In the other order the write acts as well, but a Precognition request without a key gets `400`.
+- **An `ETag` names the version the answer shows.** Where the row changed between the moment the route read it and the moment the answer was tagged, the answer showed the old version with the tag of the new one, so a `PATCH` with that tag overwrote a change its client had never seen. Such an answer carries no `ETag` now, on a read, on a `POST`, and on a change that shows another model than the one it was held against or that was sent with `If-Match: *`. The tags themselves stay the same.
+
+  **Upgrade:** a decimal or boolean column without a cast can come back from the database in another notation than the request wrote it in. The answer to the `POST` that wrote it then carries no `ETag`, and the next `GET` does. The cast `decimal:2` or `boolean` on the column keeps the tag on both. The cast `string` or a cast class that writes a number does not. The same happens to a date column under a cast with a format, such as `date:Y-m-d`, where the `POST` gives it a time of day. A day without a time keeps the tag.
+- **A cursor whose value does not fit its column is refused with `400`** `malformed_request`, and the error names `page[cursor]`. On PostgreSQL such a cursor ended in a reported `500`, on SQLite in a page that did not belong to it. `created_at` and `updated_at` are held to a date as well, and an empty text or a word such as `tomorrow` is no date. For any other column without a cast the database decides: an error it raises over such a value is the same `400`, and SQLite still answers with a page.
+- **A validation given the status `429` is answered.** `ValidationException::withMessages([…])->status(429)` made the package throw while it wrote the error. The answer names each field under `rate_limited` and carries `Retry-After: 60`.
+
 ## [0.8.3] - 2026-12-18
 
 ### 📚 Documentation
@@ -167,7 +180,8 @@ A release carries only the sections that have an entry, in this order: `### ⚠�
 - **`Idempotent`, the `Idempotency-Key` of draft-ietf-httpapi-idempotency-key-header for Laravel.** A write under a key acts once: a repeated request gets the first answer again with `Idempotent-Replayed: true`, the same key with another request is refused with `422`, a request while the first one runs with `409`, and a missing or malformed key on `POST` and `PATCH` with `400`. The request's fingerprint covers its method, path, query, body, form fields and files. Only an answer below `400` is kept, so a corrected request goes through under the same key. A key belongs to the scope `ResolvesIdempotencyScope` names, the signed-in user by default, and is taken for `in_flight_ttl` while its first request runs and kept for `ttl` afterwards. An answer the store cannot hold, and a streamed answer or a file download, still reaches the client, and its key stays used for `ttl`: a repeat is answered with `409` instead of acting a second time.
 - **Problem documents, RFC 9457.** `Problem` answers as `application/problem+json`, and `ProblemRenderer` turns the failures of an API request into one: a validation into `422` with its `errors`, an unauthenticated request into `401` with the `WWW-Authenticate` header RFC 9110 requires, an HTTP exception into its status and headers with the message it was thrown with as `detail`, an exception implementing `ProvidesProblem` into its own document, and anything else into a `500` that says nothing about itself. A response an exception carries is kept as it is. A page that is no API page is left as Laravel renders it.
 
-[Unreleased]: https://github.com/pushery/http-api-for-laravel/compare/v0.8.3...HEAD
+[Unreleased]: https://github.com/pushery/http-api-for-laravel/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/pushery/http-api-for-laravel/compare/v0.8.3...v0.9.0
 [0.8.3]: https://github.com/pushery/http-api-for-laravel/compare/v0.8.2...v0.8.3
 [0.8.2]: https://github.com/pushery/http-api-for-laravel/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/pushery/http-api-for-laravel/compare/v0.8.0...v0.8.1
