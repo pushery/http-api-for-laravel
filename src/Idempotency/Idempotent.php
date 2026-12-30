@@ -40,7 +40,8 @@ use Throwable;
  * other's answer. `POST` and `PATCH` need a key; `PUT` and `DELETE` come to the same end however often they are sent
  * and need none, though one they carry is held like any other. The methods `Request::isMethodSafe()` names, `GET`,
  * `HEAD`, `OPTIONS`, `TRACE` and `QUERY`, change nothing a key would protect and pass untouched. With the parameter
- * `optional`, `Idempotent::class.':optional'`, no method needs a key.
+ * `optional`, `Idempotent::class.':optional'`, no method needs a key. A Precognition request, as
+ * `HandlePrecognitiveRequests` marks it, only validates, so it needs no key and takes none.
  */
 final readonly class Idempotent
 {
@@ -63,7 +64,9 @@ final readonly class Idempotent
      */
     public function handle(Request $request, Closure $next, string $mode = 'required'): Response
     {
-        if ($this->config->get('http-api.enabled') === false || $request->isMethodSafe()) {
+        // `isPrecognitive()` is set by the middleware of the route, never by the client. `isAttemptingPrecognition()`
+        // reads the header alone, which would let any client reach the controller without a key.
+        if ($this->config->get('http-api.enabled') === false || $request->isMethodSafe() || $request->isPrecognitive()) {
             return $next($request);
         }
 
@@ -200,10 +203,12 @@ final readonly class Idempotent
     {
         // A failure inside the route reaches this point as its answer, never as an exception: Laravel's routing
         // pipeline renders an exception into a response in the slice that threw it. So an answer of 400 or more is
-        // what frees the key of a request that failed, whatever made it fail.
+        // what frees the key of a request that failed, whatever made it fail. A Precognition request frees it too:
+        // where `HandlePrecognitiveRequests` runs behind this middleware, the request is only marked by now, and its
+        // answer says whether the input is valid, not that anything was written.
         $response = $next($request);
 
-        if ($response->getStatusCode() >= 400) {
+        if ($response->getStatusCode() >= 400 || $request->isPrecognitive()) {
             $this->free($store, $slot);
 
             return $response;

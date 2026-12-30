@@ -15,7 +15,7 @@ use Pushery\HttpApi\Idempotency\Idempotent;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Conditional requests of RFC 9110 for the resources of a route: an entity tag on every answer that shows one, `304`
+ * Conditional requests of RFC 9110 for the resources of a route: an entity tag on an answer that shows one, `304`
  * for a read whose `If-None-Match` names it, and `412` for a change whose `If-Match` does not.
  *
  * An answer of `200` or `201` that shows a model, as a `JsonApiResource` of one does, carries the model's
@@ -28,7 +28,12 @@ use Symfony\Component\HttpFoundation\Response;
  * first, finds another version and is refused with `412` instead of undoing the first. The resource is the last model
  * among the route's parameters, where route model binding puts it. `If-Match: *` holds for every resource that still
  * exists, and a weak tag never holds, as the strong comparison of RFC 9110 has it. `POST` passes through, and so does
- * every method that changes nothing, each answer that shows a model carrying its tag.
+ * every method that changes nothing, and their answers are tagged too.
+ *
+ * The answer of a change whose `If-Match` names a tag, and that shows the resource it locked, is tagged with the row as
+ * it stands. Every other answer, of a `GET`, of a `POST`, of a change with `If-Match: *` or of one that shows another
+ * model, a parent for instance, carries no tag where the model no longer shows its row, so a client never holds the
+ * tag of a version it has not seen, see {@see EntityTag::ofShown()}.
  *
  * Behind {@see Idempotent}, a retried change gets the first answer back with the tag that
  * answer carried, while a retry that reached this middleware first would be refused with `412`, the resource having
@@ -68,7 +73,9 @@ final readonly class Conditional
                 return $this->refuse(PreconditionRefusal::failed(), $request);
             }
 
-            return $this->tagged($request, $next($request));
+            // `*` names no version, and the route bound the resource before its row was locked, so another client may
+            // have changed the row since: that answer is tagged like any other.
+            return $this->tagged($request, $next($request), $expected === '*' ? null : $resource);
         });
     }
 
@@ -121,15 +128,21 @@ final readonly class Conditional
 
     /**
      * The answer with the entity tag of the model it shows, where it is a `200` or `201` that shows one and carries no
-     * tag of the route's own, and `304` in its place for a read whose `If-None-Match` names the tag of its `200`.
+     * tag of the route's own, and `304` in its place for a read whose `If-None-Match` names the tag of its `200`. The
+     * row of the resource a change locked is still locked here, and where the change named the version it holds
+     * against, that resource is tagged as the row stands. Every other model, the resource of a change with
+     * `If-Match: *` included, can show an older row than the one that stands now, and is tagged only where it still
+     * shows it.
+     *
+     * @param  Model|null  $named  the resource whose row a change holds locked, where its `If-Match` names a tag
      */
-    private function tagged(Request $request, Response $response): Response
+    private function tagged(Request $request, Response $response, ?Model $named = null): Response
     {
         $status = $response->getStatusCode();
         $shown = $response instanceof JsonResponse || $response instanceof IlluminateResponse ? $response->original : null;
 
         if ($shown instanceof Model && in_array($status, [200, 201], true) && ! $response->headers->has('ETag')) {
-            $tag = $this->tags->of($shown);
+            $tag = $shown->is($named) ? $this->tags->of($shown) : $this->tags->ofShown($shown);
 
             if ($tag !== null) {
                 $response->setEtag($tag);

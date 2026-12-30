@@ -72,12 +72,16 @@ A key belongs to the signed-in user. On a route whose callers are no signed-in u
 `ResolvesIdempotencyScope` that knows them, in the `register` method of a service provider, or every
 request with a key is answered with `500`.
 
-Give the routes of a resource that clients change the `Conditional` middleware. Every answer that
+Give the routes of a resource that clients change the `Conditional` middleware. An answer that
 shows a model then carries its tag in `ETag`, a read whose `If-None-Match` names it gets `304`, a
 `PATCH`, `PUT` or `DELETE` whose `If-Match` names an older version gets `412`, and one without
-`If-Match` gets `428`. The middleware reads the resource from the route's parameters, so the route
-binds it by route model binding. A model whose version is one column implements
-`HasEntityVersion`, and its tag follows that column instead of every column of its row.
+`If-Match` gets `428`. Give a decimal column the cast `decimal:2` and a boolean column the cast
+`boolean`: without one, or with a cast class that writes a number, the answer to the `POST` that
+wrote it can lack the tag. So can the answer to a `POST` that writes a time of day into a date
+column under a cast with a format, such as `date:Y-m-d`. The middleware reads the resource from the
+route's parameters, so the route binds it by route model binding. A model whose version is one
+column implements `HasEntityVersion`, and its tag follows that column instead of every column of its
+row.
 
 A route that answers with a list hands its query and the request to `CursorPages`, resolved from
 the container, and the page to `JsonApiResource::collection()`. The list then pages with
@@ -199,6 +203,8 @@ final class OutOfStock extends RuntimeException implements ProvidesErrorDocument
 - Giving a route `Conditional` before `Idempotent`: a retry of a change that already acted reaches
   the comparison first and is refused with `412`, because the first attempt changed the resource.
   List `Idempotent` first.
+- Giving a route `Idempotent` before Laravel's `HandlePrecognitiveRequests`: a Precognition request
+  without a key is refused with `400` before it validates. List `HandlePrecognitiveRequests` first.
 - Giving `Conditional` to a route that changes a resource it does not bind by route model binding,
   or ordering it before `SubstituteBindings`: the change has nothing to be compared against, and the
   middleware answers `500` and reports it rather than letting the change run unchecked.

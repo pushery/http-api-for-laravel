@@ -100,7 +100,7 @@ Route::patch('/orders/{order}', function (Request $request, Order $order) {
 })->middleware(['auth:sanctum', Conditional::class]);
 ```
 
-Every answer that shows a model carries its version in `ETag`. A read whose `If-None-Match` names
+An answer that shows a model carries its version in `ETag`. A read whose `If-None-Match` names
 it gets `304` without a body, a change whose `If-Match` names an older version `412`, and a change
 without `If-Match` `428`. The comparison and the change run in one transaction that locks the
 resource's row, so of two changes made against the same version the second is refused instead of
